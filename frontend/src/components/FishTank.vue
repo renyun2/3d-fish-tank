@@ -30,7 +30,48 @@ let controls = null
 let animationId = null
 let isInitialized = false
 
-const init = () => {
+const API_BASE = 'http://localhost:8081/api'
+
+const fetchCounts = async () => {
+  try {
+    const res = await fetch(`${API_BASE}/counts`)
+    return await res.json()
+  } catch (err) {
+    console.error('获取数量失败:', err)
+    return { fish: config.FISH.initialCount, crab: config.CRAB.initialCount }
+  }
+}
+
+const syncAndFetchCounts = async () => {
+  try {
+    const fishCount = FishSystem.getCount()
+    const crabCount = CrabSystem.getCount()
+    await fetch(`${API_BASE}/counts`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fish: fishCount, crab: crabCount })
+    })
+    const res = await fetch(`${API_BASE}/counts/sync`, { method: 'POST' })
+    return await res.json()
+  } catch (err) {
+    console.error('同步失败:', err)
+    return { fish: FishSystem.getCount(), crab: CrabSystem.getCount() }
+  }
+}
+
+const balanceCounts = async (newCounts) => {
+  const currentFish = FishSystem.getCount()
+  const currentCrab = CrabSystem.getCount()
+
+  while (FishSystem.getCount() < newCounts.fish) {
+    FishSystem.createFish(scene, config.TANK, config.FISH)
+  }
+  while (CrabSystem.getCount() < newCounts.crab) {
+    CrabSystem.createCrab(scene, config.TANK, config.CRAB)
+  }
+}
+
+const init = async () => {
   if (!containerRef.value) return false
 
   scene = new THREE.Scene()
@@ -67,11 +108,11 @@ const init = () => {
   TankSystem.createWater(scene, config.TANK, config.WATER_COLORS[0])
   DecorationSystem.createAll(scene)
 
-  for (let i = 0; i < config.FISH.initialCount; i++) {
+  const counts = await fetchCounts()
+  for (let i = 0; i < counts.fish; i++) {
     FishSystem.createFish(scene, config.TANK, config.FISH)
   }
-
-  for (let i = 0; i < config.CRAB.initialCount; i++) {
+  for (let i = 0; i < counts.crab; i++) {
     CrabSystem.createCrab(scene, config.TANK, config.CRAB)
   }
 
@@ -109,26 +150,32 @@ const onWindowResize = () => {
   renderer.setSize(window.innerWidth, window.innerHeight)
 }
 
-const addFish = () => {
+const addFish = async () => {
   if (!isInitialized) return
   const fish = FishSystem.createFish(scene, config.TANK, config.FISH)
   if (fish) {
-    console.log('[FishTank] 添加小鱼成功，当前数量:', FishSystem.getCount())
+    const newCounts = await syncAndFetchCounts()
+    await balanceCounts(newCounts)
+    console.log('[FishTank] 添加小鱼成功，当前鱼:', FishSystem.getCount(), '螃蟹:', CrabSystem.getCount())
   }
 }
 
-const addCrab = () => {
+const addCrab = async () => {
   if (!isInitialized) return
   const crab = CrabSystem.createCrab(scene, config.TANK, config.CRAB)
   if (crab) {
-    console.log('[FishTank] 添加螃蟹成功，当前数量:', CrabSystem.getCount())
+    const newCounts = await syncAndFetchCounts()
+    await balanceCounts(newCounts)
+    console.log('[FishTank] 添加螃蟹成功，当前鱼:', FishSystem.getCount(), '螃蟹:', CrabSystem.getCount())
   }
 }
 
 onMounted(() => {
-  if (init()) {
-    animate()
-  }
+  init().then(success => {
+    if (success) {
+      animate()
+    }
+  })
 })
 
 onUnmounted(() => {
