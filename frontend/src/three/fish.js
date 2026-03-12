@@ -1,0 +1,203 @@
+import * as THREE from 'three'
+
+export const FishSystem = {
+  fishes: [],
+
+  createFish(scene, tankSize, config) {
+    if (!scene || !tankSize) {
+      console.error('[FishSystem] 参数不能为空')
+      return null
+    }
+
+    config = config || { maxCount: 20, minScale: 0.8, maxScale: 1.4 }
+
+    if (this.fishes.length >= config.maxCount) {
+      console.warn('[FishSystem] 已达到小鱼数量上限:', config.maxCount)
+      return null
+    }
+
+    const TANK = tankSize
+    const fish = new THREE.Group()
+
+    const hue = Math.random()
+    const fishColor = new THREE.Color().setHSL(hue, 0.8, 0.5)
+    const finColor = new THREE.Color().setHSL(hue + 0.1, 0.7, 0.6)
+
+    const bodyGeometry = new THREE.SphereGeometry(0.3, 16, 12)
+    bodyGeometry.scale(1.5, 0.8, 0.6)
+    const bodyMaterial = new THREE.MeshStandardMaterial({
+      color: fishColor,
+      roughness: 0.3,
+      metalness: 0.2
+    })
+    const body = new THREE.Mesh(bodyGeometry, bodyMaterial)
+    fish.add(body)
+
+    const headGeometry = new THREE.SphereGeometry(0.2, 12, 10)
+    headGeometry.scale(1, 0.9, 0.8)
+    const head = new THREE.Mesh(headGeometry, bodyMaterial)
+    head.position.x = 0.35
+    fish.add(head)
+
+    const eyeGeometry = new THREE.SphereGeometry(0.05, 8, 8)
+    const eyeWhiteMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff })
+    const eyeBlackMaterial = new THREE.MeshBasicMaterial({ color: 0x000000 })
+
+    ;[-1, 1].forEach(side => {
+      const eyeWhite = new THREE.Mesh(eyeGeometry, eyeWhiteMaterial)
+      eyeWhite.position.set(0.45, 0.05, side * 0.12)
+      fish.add(eyeWhite)
+
+      const pupilGeometry = new THREE.SphereGeometry(0.025, 6, 6)
+      const pupil = new THREE.Mesh(pupilGeometry, eyeBlackMaterial)
+      pupil.position.set(0.48, 0.05, side * 0.14)
+      fish.add(pupil)
+    })
+
+    const tailShape = new THREE.Shape()
+    tailShape.moveTo(0, 0)
+    tailShape.quadraticCurveTo(-0.3, 0.2, -0.4, 0.3)
+    tailShape.lineTo(-0.3, 0)
+    tailShape.lineTo(-0.4, -0.3)
+    tailShape.quadraticCurveTo(-0.3, -0.2, 0, 0)
+
+    const tailGeometry = new THREE.ShapeGeometry(tailShape)
+    const finMaterial = new THREE.MeshStandardMaterial({
+      color: finColor,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.8
+    })
+    const tail = new THREE.Mesh(tailGeometry, finMaterial)
+    tail.position.x = -0.4
+    tail.rotation.y = Math.PI / 2
+    tail.name = 'tail'
+    fish.add(tail)
+
+    const dorsalShape = new THREE.Shape()
+    dorsalShape.moveTo(0, 0)
+    dorsalShape.quadraticCurveTo(0.1, 0.25, 0, 0.3)
+    dorsalShape.quadraticCurveTo(-0.15, 0.2, -0.2, 0)
+    dorsalShape.lineTo(0, 0)
+
+    const dorsalGeometry = new THREE.ShapeGeometry(dorsalShape)
+    const dorsal = new THREE.Mesh(dorsalGeometry, finMaterial)
+    dorsal.position.set(0, 0.2, 0)
+    dorsal.rotation.x = Math.PI / 2
+    fish.add(dorsal)
+
+    const sideFinShape = new THREE.Shape()
+    sideFinShape.moveTo(0, 0)
+    sideFinShape.quadraticCurveTo(0.1, -0.1, 0, -0.15)
+    sideFinShape.quadraticCurveTo(-0.05, -0.1, 0, 0)
+
+    ;[-1, 1].forEach(side => {
+      const sideFinGeometry = new THREE.ShapeGeometry(sideFinShape)
+      const sideFin = new THREE.Mesh(sideFinGeometry, finMaterial)
+      sideFin.position.set(0.1, -0.05, side * 0.15)
+      sideFin.rotation.y = side * 0.5
+      sideFin.name = 'sideFin'
+      fish.add(sideFin)
+    })
+
+    const scale = config.minScale + Math.random() * (config.maxScale - config.minScale)
+    fish.scale.set(scale, scale, scale)
+
+    fish.position.set(
+      (Math.random() - 0.5) * (TANK.width - 2),
+      1 + Math.random() * (TANK.height - 3),
+      (Math.random() - 0.5) * (TANK.depth - 2)
+    )
+
+    fish.rotation.y = Math.random() * Math.PI * 2
+
+    fish.userData = {
+      velocity: new THREE.Vector3(
+        (Math.random() - 0.5) * 0.02,
+        (Math.random() - 0.5) * 0.01,
+        (Math.random() - 0.5) * 0.02
+      ),
+      speed: 0.01 + Math.random() * 0.02,
+      turnSpeed: 0.02 + Math.random() * 0.02,
+      wobble: Math.random() * Math.PI * 2,
+      wobbleSpeed: 2 + Math.random() * 2,
+      targetY: fish.position.y
+    }
+
+    scene.add(fish)
+    this.fishes.push(fish)
+
+    return fish
+  },
+
+  update(time, tankSize) {
+    const TANK = tankSize
+    const bounds = {
+      x: (TANK.width - 1) / 2,
+      y: { min: 1.5, max: TANK.height - 1 },
+      z: (TANK.depth - 1) / 2
+    }
+
+    this.fishes.forEach(fish => {
+      const data = fish.userData
+
+      fish.position.add(data.velocity)
+
+      data.wobble += data.wobbleSpeed * 0.016
+      fish.position.y += Math.sin(data.wobble) * 0.002
+
+      let needsTurn = false
+      const newVelocity = data.velocity.clone()
+
+      if (Math.abs(fish.position.x) > bounds.x) {
+        newVelocity.x *= -1
+        fish.position.x = Math.sign(fish.position.x) * bounds.x
+        needsTurn = true
+      }
+      if (fish.position.y < bounds.y.min || fish.position.y > bounds.y.max) {
+        newVelocity.y *= -1
+        fish.position.y = Math.max(bounds.y.min, Math.min(bounds.y.max, fish.position.y))
+      }
+      if (Math.abs(fish.position.z) > bounds.z) {
+        newVelocity.z *= -1
+        fish.position.z = Math.sign(fish.position.z) * bounds.z
+        needsTurn = true
+      }
+
+      if (needsTurn) {
+        data.velocity.copy(newVelocity)
+      }
+
+      if (Math.random() < 0.005) {
+        data.velocity.x += (Math.random() - 0.5) * 0.01
+        data.velocity.z += (Math.random() - 0.5) * 0.01
+      }
+      if (Math.random() < 0.01) {
+        data.velocity.y += (Math.random() - 0.5) * 0.005
+      }
+
+      data.velocity.clampLength(0, data.speed)
+
+      if (data.velocity.length() > 0.001) {
+        const targetAngle = Math.atan2(data.velocity.x, data.velocity.z)
+        let angleDiff = targetAngle - fish.rotation.y
+        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2
+        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2
+        fish.rotation.y += angleDiff * data.turnSpeed
+      }
+
+      fish.children.forEach(child => {
+        if (child.name === 'tail') {
+          child.rotation.z = Math.sin(time * 8 + data.wobble) * 0.3
+        }
+        if (child.name === 'sideFin') {
+          child.rotation.x = Math.sin(time * 6 + data.wobble) * 0.2
+        }
+      })
+    })
+  },
+
+  getCount() {
+    return this.fishes.length
+  }
+}

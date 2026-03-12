@@ -25,6 +25,14 @@ const FishTankConfig = {
         maxSpeed: 0.05
     },
 
+    // 螃蟹配置
+    CRAB: {
+        maxCount: 3,
+        initialCount: 2,
+        minScale: 0.9,
+        maxScale: 1.3
+    },
+
     // 水体颜色
     WATER_COLORS: [0x006994, 0x1a5f7a, 0x2d6a4f, 0x3d5a80],
 

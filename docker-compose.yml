@@ -1,13 +1,49 @@
 version: '3.8'
 
 services:
+  mysql:
+    image: mysql:8.0
+    container_name: fishtank-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: fishtank
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-ppassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: fishtank-backend
+    restart: unless-stopped
+    environment:
+      MYSQL_USER: root
+      MYSQL_PASSWORD: password
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: fishtank
+      PORT: 8081
+    ports:
+      - "8081:8081"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
   fishtank:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: 3d-fishtank
+    container_name: 3d-fishtank-glm
     ports:
-      - "8080:80"
+      - "8083:80"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:80/"]
@@ -15,3 +51,21 @@ services:
       timeout: 10s
       retries: 3
       start_period: 10s
+    depends_on:
+      - backend
+
+  dev:
+    image: node:20-alpine
+    container_name: 3d-fishtank-glm-dev
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+      - node_modules:/app/node_modules
+    ports:
+      - "3000:3000"
+    command: sh -c "npm install && npm run dev -- --host"
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+  node_modules:
