@@ -37,7 +37,7 @@
         }
 
         // 检查模块加载
-        const modules = ['FishTankConfig', 'LightSystem', 'TankSystem', 'DecorationSystem', 'FishSystem', 'BubbleSystem'];
+        const modules = ['FishTankConfig', 'LightSystem', 'TankSystem', 'DecorationSystem', 'FishSystem', 'BubbleSystem', 'CrabSystem'];
         modules.forEach(function(module) {
             if (typeof window[module] === 'undefined') {
                 errors.push('模块 ' + module + ' 未加载');
@@ -118,6 +118,11 @@
                 FishSystem.createFish(scene, config.TANK, config.FISH);
             }
 
+            // 添加初始螃蟹
+            for (let i = 0; i < config.CRAB.initialCount; i++) {
+                CrabSystem.createCrab(scene, config.TANK, config.CRAB);
+            }
+
             // 窗口调整
             window.addEventListener('resize', onWindowResize);
 
@@ -143,6 +148,7 @@
 
             controls.update();
             FishSystem.update(time, config.TANK);
+            CrabSystem.update(time, config.TANK);
             BubbleSystem.update(scene, config.TANK, config.BUBBLES.spawnRate);
             TankSystem.updateWaterSurface(scene, time);
 
@@ -171,6 +177,18 @@
         const fish = FishSystem.createFish(scene, config.TANK, config.FISH);
         if (fish) {
             console.log('[FishTank] 添加小鱼成功，当前数量: ' + FishSystem.getCount());
+        }
+    };
+
+    window.addCrab = function() {
+        if (!isInitialized) {
+            console.warn('[FishTank] 场景未初始化');
+            return;
+        }
+
+        const crab = CrabSystem.createCrab(scene, config.TANK, config.CRAB);
+        if (crab) {
+            console.log('[FishTank] 添加螃蟹成功，当前数量: ' + CrabSystem.getCount());
         }
     };
 
