@@ -23,3 +23,10 @@ npm-debug.log*
 # Misc
 .env
 .env.*
+
+# Node
+node_modules
+dist
+
+# Old js folder (legacy)
+js/
