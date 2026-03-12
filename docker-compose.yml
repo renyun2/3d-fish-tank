@@ -1,13 +1,63 @@
 version: '3.8'
 
 services:
-  fishtank:
+  # MySQL 数据库
+  mysql:
+    image: mysql:8.0
+    container_name: fishtank-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: fishtank
+      MYSQL_USER: fishtank
+      MYSQL_PASSWORD: fishtank123
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Go 后端服务
+  backend:
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
-    container_name: 3d-fishtank-glm
+    container_name: fishtank-backend
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: fishtank
+      DB_PASSWORD: fishtank123
+      DB_NAME: fishtank
+      PORT: 8080
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/api/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # 前端服务
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: fishtank-frontend
     ports:
       - "8083:80"
+    depends_on:
+      - backend
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:80/"]
@@ -16,12 +66,13 @@ services:
       retries: 3
       start_period: 10s
 
+  # 开发环境
   dev:
     image: node:20-alpine
-    container_name: 3d-fishtank-glm-dev
+    container_name: fishtank-dev
     working_dir: /app
     volumes:
-      - .:/app
+      - ./frontend:/app
       - node_modules:/app/node_modules
     ports:
       - "3000:3000"
@@ -29,4 +80,5 @@ services:
     restart: unless-stopped
 
 volumes:
+  mysql_data:
   node_modules:

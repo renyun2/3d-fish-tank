@@ -3,8 +3,11 @@
     <div id="info">🐠 3D 鱼缸 - 使用鼠标拖拽旋转视角，滚轮缩放</div>
     <div ref="containerRef" id="container"></div>
     <div id="controls">
-      <button class="btn" @click="addFish">➕ 添加小鱼</button>
-      <button class="btn" @click="addCrab">🦀 添加螃蟹</button>
+      <button class="btn" @click="handleAddFish" :disabled="isLoading">➕ 添加小鱼</button>
+      <button class="btn" @click="handleAddCrab" :disabled="isLoading">🦀 添加螃蟹</button>
+    </div>
+    <div id="status" v-if="status">
+      🐟 小鱼: {{ status.fish_count }} | 🦀 螃蟹: {{ status.crab_count }}
     </div>
   </div>
 </template>
@@ -20,8 +23,11 @@ import { DecorationSystem } from '../three/decorations.js'
 import { FishSystem } from '../three/fish.js'
 import { CrabSystem } from '../three/crab.js'
 import { BubbleSystem } from '../three/bubbles.js'
+import { api } from '../services/api.js'
 
 const containerRef = ref(null)
+const isLoading = ref(false)
+const status = ref(null)
 
 let scene = null
 let camera = null
@@ -30,7 +36,7 @@ let controls = null
 let animationId = null
 let isInitialized = false
 
-const init = () => {
+const init = async () => {
   if (!containerRef.value) return false
 
   scene = new THREE.Scene()
@@ -67,12 +73,22 @@ const init = () => {
   TankSystem.createWater(scene, config.TANK, config.WATER_COLORS[0])
   DecorationSystem.createAll(scene)
 
-  for (let i = 0; i < config.FISH.initialCount; i++) {
-    FishSystem.createFish(scene, config.TANK, config.FISH)
-  }
-
-  for (let i = 0; i < config.CRAB.initialCount; i++) {
-    CrabSystem.createCrab(scene, config.TANK, config.CRAB)
+  // 从服务器同步并初始化小鱼和螃蟹
+  try {
+    await FishSystem.init(scene, config.TANK, config.FISH)
+    await CrabSystem.init(scene, config.TANK, config.CRAB)
+    // 获取状态显示
+    const serverStatus = await api.getStatus()
+    status.value = serverStatus
+  } catch (error) {
+    console.error('[FishTank] 初始化同步失败:', error)
+    // 使用默认配置初始化
+    for (let i = 0; i < config.FISH.initialCount; i++) {
+      FishSystem.createFish(scene, config.TANK, config.FISH)
+    }
+    for (let i = 0; i < config.CRAB.initialCount; i++) {
+      CrabSystem.createCrab(scene, config.TANK, config.CRAB)
+    }
   }
 
   window.addEventListener('resize', onWindowResize)
@@ -109,24 +125,38 @@ const onWindowResize = () => {
   renderer.setSize(window.innerWidth, window.innerHeight)
 }
 
-const addFish = () => {
-  if (!isInitialized) return
-  const fish = FishSystem.createFish(scene, config.TANK, config.FISH)
-  if (fish) {
-    console.log('[FishTank] 添加小鱼成功，当前数量:', FishSystem.getCount())
+const handleAddFish = async () => {
+  if (!isInitialized || isLoading.value) return
+  isLoading.value = true
+  try {
+    await FishSystem.addFish(scene, config.TANK, config.FISH)
+    // 更新状态显示
+    const serverStatus = await api.getStatus()
+    status.value = serverStatus
+  } catch (error) {
+    console.error('[FishTank] 添加小鱼失败:', error)
+  } finally {
+    isLoading.value = false
   }
 }
 
-const addCrab = () => {
-  if (!isInitialized) return
-  const crab = CrabSystem.createCrab(scene, config.TANK, config.CRAB)
-  if (crab) {
-    console.log('[FishTank] 添加螃蟹成功，当前数量:', CrabSystem.getCount())
+const handleAddCrab = async () => {
+  if (!isInitialized || isLoading.value) return
+  isLoading.value = true
+  try {
+    await CrabSystem.addCrab(scene, config.TANK, config.CRAB)
+    // 更新状态显示
+    const serverStatus = await api.getStatus()
+    status.value = serverStatus
+  } catch (error) {
+    console.error('[FishTank] 添加螃蟹失败:', error)
+  } finally {
+    isLoading.value = false
   }
 }
 
-onMounted(() => {
-  if (init()) {
+onMounted(async () => {
+  if (await init()) {
     animate()
   }
 })
@@ -172,6 +202,23 @@ onUnmounted(() => {
   z-index: 100;
 }
 
+#status {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fff;
+  font-family: 'Arial', sans-serif;
+  font-size: 16px;
+  text-align: center;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  z-index: 100;
+  pointer-events: none;
+  background: rgba(0, 0, 0, 0.3);
+  padding: 8px 16px;
+  border-radius: 20px;
+}
+
 .btn {
   padding: 12px 24px;
   background: rgba(255, 255, 255, 0.15);
@@ -184,8 +231,13 @@ onUnmounted(() => {
   backdrop-filter: blur(10px);
 }
 
-.btn:hover {
+.btn:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.25);
   transform: translateY(-2px);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 </style>
