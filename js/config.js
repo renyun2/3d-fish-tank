@@ -17,6 +17,14 @@ const FishTankConfig = {
         maxScale: 1.4
     },
 
+    // 螃蟹配置
+    CRAB: {
+        maxCount: 5,
+        initialCount: 2,
+        minScale: 0.6,
+        maxScale: 1.0
+    },
+
     // 气泡配置
     BUBBLES: {
         enabled: true,
