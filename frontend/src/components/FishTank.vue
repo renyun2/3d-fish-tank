@@ -22,6 +22,7 @@ import { CrabSystem } from '../three/crab.js'
 import { BubbleSystem } from '../three/bubbles.js'
 
 const containerRef = ref(null)
+const API_BASE = import.meta.env.VITE_API_BASE || ''
 
 let scene = null
 let camera = null
@@ -30,7 +31,18 @@ let controls = null
 let animationId = null
 let isInitialized = false
 
-const init = () => {
+const fetchState = async () => {
+  try {
+    const response = await fetch(`${API_BASE}/api/state`)
+    const data = await response.json()
+    return data
+  } catch (error) {
+    console.error('[FishTank] 获取状态失败:', error)
+    return { fishCount: config.FISH.initialCount, crabCount: config.CRAB.initialCount }
+  }
+}
+
+const init = async () => {
   if (!containerRef.value) return false
 
   scene = new THREE.Scene()
@@ -67,11 +79,14 @@ const init = () => {
   TankSystem.createWater(scene, config.TANK, config.WATER_COLORS[0])
   DecorationSystem.createAll(scene)
 
-  for (let i = 0; i < config.FISH.initialCount; i++) {
+  const state = await fetchState()
+  console.log('[FishTank] 从数据库加载状态:', state)
+
+  for (let i = 0; i < state.fishCount; i++) {
     FishSystem.createFish(scene, config.TANK, config.FISH)
   }
 
-  for (let i = 0; i < config.CRAB.initialCount; i++) {
+  for (let i = 0; i < state.crabCount; i++) {
     CrabSystem.createCrab(scene, config.TANK, config.CRAB)
   }
 
@@ -109,24 +124,48 @@ const onWindowResize = () => {
   renderer.setSize(window.innerWidth, window.innerHeight)
 }
 
-const addFish = () => {
+const addFish = async () => {
   if (!isInitialized) return
-  const fish = FishSystem.createFish(scene, config.TANK, config.FISH)
-  if (fish) {
-    console.log('[FishTank] 添加小鱼成功，当前数量:', FishSystem.getCount())
+
+  try {
+    const response = await fetch(`${API_BASE}/api/fish`, { method: 'POST' })
+    const data = await response.json()
+
+    if (response.ok) {
+      const fish = FishSystem.createFish(scene, config.TANK, config.FISH)
+      if (fish) {
+        console.log('[FishTank] 添加小鱼成功，当前数量:', FishSystem.getCount())
+      }
+    } else {
+      console.warn('[FishTank] 添加失败:', data.error)
+    }
+  } catch (error) {
+    console.error('[FishTank] 添加小鱼请求失败:', error)
   }
 }
 
-const addCrab = () => {
+const addCrab = async () => {
   if (!isInitialized) return
-  const crab = CrabSystem.createCrab(scene, config.TANK, config.CRAB)
-  if (crab) {
-    console.log('[FishTank] 添加螃蟹成功，当前数量:', CrabSystem.getCount())
+
+  try {
+    const response = await fetch(`${API_BASE}/api/crab`, { method: 'POST' })
+    const data = await response.json()
+
+    if (response.ok) {
+      const crab = CrabSystem.createCrab(scene, config.TANK, config.CRAB)
+      if (crab) {
+        console.log('[FishTank] 添加螃蟹成功，当前数量:', CrabSystem.getCount())
+      }
+    } else {
+      console.warn('[FishTank] 添加失败:', data.error)
+    }
+  } catch (error) {
+    console.error('[FishTank] 添加螃蟹请求失败:', error)
   }
 }
 
-onMounted(() => {
-  if (init()) {
+onMounted(async () => {
+  if (await init()) {
     animate()
   }
 })
