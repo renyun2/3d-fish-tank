@@ -1,16 +1,8 @@
-// 小鱼模块
-// ====================================
+import * as THREE from 'three';
 
 const FishSystem = {
     fishes: [],
 
-    /**
-     * 创建一条小鱼
-     * @param {THREE.Scene} scene - Three.js 场景对象
-     * @param {Object} tankSize - 鱼缸尺寸
-     * @param {Object} config - 小鱼配置
-     * @returns {THREE.Group|null} 小鱼对象
-     */
     createFish: function(scene, tankSize, config) {
         if (!scene || !tankSize) {
             console.error('[FishSystem] 参数不能为空');
@@ -27,12 +19,10 @@ const FishSystem = {
         const TANK = tankSize;
         const fish = new THREE.Group();
 
-        // 鱼的颜色
         const hue = Math.random();
         const fishColor = new THREE.Color().setHSL(hue, 0.8, 0.5);
         const finColor = new THREE.Color().setHSL(hue + 0.1, 0.7, 0.6);
 
-        // 鱼身
         const bodyGeometry = new THREE.SphereGeometry(0.3, 16, 12);
         bodyGeometry.scale(1.5, 0.8, 0.6);
         const bodyMaterial = new THREE.MeshStandardMaterial({
@@ -43,14 +33,12 @@ const FishSystem = {
         const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
         fish.add(body);
 
-        // 鱼头
         const headGeometry = new THREE.SphereGeometry(0.2, 12, 10);
         headGeometry.scale(1, 0.9, 0.8);
         const head = new THREE.Mesh(headGeometry, bodyMaterial);
         head.position.x = 0.35;
         fish.add(head);
 
-        // 眼睛
         const eyeGeometry = new THREE.SphereGeometry(0.05, 8, 8);
         const eyeWhiteMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
         const eyeBlackMaterial = new THREE.MeshBasicMaterial({ color: 0x000000 });
@@ -66,7 +54,6 @@ const FishSystem = {
             fish.add(pupil);
         });
 
-        // 尾鳍
         const tailShape = new THREE.Shape();
         tailShape.moveTo(0, 0);
         tailShape.quadraticCurveTo(-0.3, 0.2, -0.4, 0.3);
@@ -87,7 +74,6 @@ const FishSystem = {
         tail.name = 'tail';
         fish.add(tail);
 
-        // 背鳍
         const dorsalShape = new THREE.Shape();
         dorsalShape.moveTo(0, 0);
         dorsalShape.quadraticCurveTo(0.1, 0.25, 0, 0.3);
@@ -100,7 +86,6 @@ const FishSystem = {
         dorsal.rotation.x = Math.PI / 2;
         fish.add(dorsal);
 
-        // 侧鳍
         const sideFinShape = new THREE.Shape();
         sideFinShape.moveTo(0, 0);
         sideFinShape.quadraticCurveTo(0.1, -0.1, 0, -0.15);
@@ -115,21 +100,17 @@ const FishSystem = {
             fish.add(sideFin);
         });
 
-        // 鱼的缩放
         const scale = config.minScale + Math.random() * (config.maxScale - config.minScale);
         fish.scale.set(scale, scale, scale);
 
-        // 初始位置
         fish.position.set(
             (Math.random() - 0.5) * (TANK.width - 2),
             1 + Math.random() * (TANK.height - 3),
             (Math.random() - 0.5) * (TANK.depth - 2)
         );
 
-        // 随机朝向
         fish.rotation.y = Math.random() * Math.PI * 2;
 
-        // 游动属性
         fish.userData = {
             velocity: new THREE.Vector3(
                 (Math.random() - 0.5) * 0.02,
@@ -149,11 +130,6 @@ const FishSystem = {
         return fish;
     },
 
-    /**
-     * 更新所有小鱼
-     * @param {number} time - 当前时间
-     * @param {Object} tankSize - 鱼缸尺寸
-     */
     update: function(time, tankSize) {
         const TANK = tankSize;
         const bounds = {
@@ -165,14 +141,11 @@ const FishSystem = {
         this.fishes.forEach(fish => {
             const data = fish.userData;
 
-            // 更新位置
             fish.position.add(data.velocity);
 
-            // 添加自然摆动
             data.wobble += data.wobbleSpeed * 0.016;
             fish.position.y += Math.sin(data.wobble) * 0.002;
 
-            // 边界检测与转向
             let needsTurn = false;
             const newVelocity = data.velocity.clone();
 
@@ -195,7 +168,6 @@ const FishSystem = {
                 data.velocity.copy(newVelocity);
             }
 
-            // 随机改变方向
             if (Math.random() < 0.005) {
                 data.velocity.x += (Math.random() - 0.5) * 0.01;
                 data.velocity.z += (Math.random() - 0.5) * 0.01;
@@ -204,10 +176,8 @@ const FishSystem = {
                 data.velocity.y += (Math.random() - 0.5) * 0.005;
             }
 
-            // 限制速度
             data.velocity.clampLength(0, data.speed);
 
-            // 朝向游动方向
             if (data.velocity.length() > 0.001) {
                 const targetAngle = Math.atan2(data.velocity.x, data.velocity.z);
                 let angleDiff = targetAngle - fish.rotation.y;
@@ -216,7 +186,6 @@ const FishSystem = {
                 fish.rotation.y += angleDiff * data.turnSpeed;
             }
 
-            // 尾巴摆动
             fish.children.forEach(child => {
                 if (child.name === 'tail') {
                     child.rotation.z = Math.sin(time * 8 + data.wobble) * 0.3;
@@ -228,13 +197,9 @@ const FishSystem = {
         });
     },
 
-    /**
-     * 获取当前小鱼数量
-     * @returns {number}
-     */
     getCount: function() {
         return this.fishes.length;
     }
 };
 
-window.FishSystem = FishSystem;
+export default FishSystem;

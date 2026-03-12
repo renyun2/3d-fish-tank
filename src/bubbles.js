@@ -1,15 +1,9 @@
-// 气泡系统模块
-// ====================================
+import * as THREE from 'three';
 
 const BubbleSystem = {
     bubbles: [],
     enabled: true,
 
-    /**
-     * 创建一个气泡
-     * @param {THREE.Scene} scene - Three.js 场景对象
-     * @param {Object} tankSize - 鱼缸尺寸
-     */
     createBubble: function(scene, tankSize) {
         if (!this.enabled || !scene || !tankSize) return;
 
@@ -41,12 +35,6 @@ const BubbleSystem = {
         this.bubbles.push(bubble);
     },
 
-    /**
-     * 更新所有气泡
-     * @param {THREE.Scene} scene - Three.js 场景对象
-     * @param {Object} tankSize - 鱼缸尺寸
-     * @param {number} spawnRate - 生成概率
-     */
     update: function(scene, tankSize, spawnRate) {
         const TANK = tankSize;
         spawnRate = spawnRate || 0.05;
@@ -61,34 +49,30 @@ const BubbleSystem = {
             bubble.position.x += Math.sin(data.wobbleX) * 0.005;
             bubble.position.z += Math.sin(data.wobbleZ) * 0.005;
 
-            // 到达水面后消失
             if (bubble.position.y > TANK.height - 0.5) {
                 scene.remove(bubble);
                 this.bubbles.splice(i, 1);
             }
         }
 
-        // 随机生成新气泡
         if (this.enabled && Math.random() < spawnRate) {
             this.createBubble(scene, tankSize);
         }
     },
 
-    /**
-     * 开关气泡
-     * @param {boolean} enabled
-     */
-    setEnabled: function(enabled) {
+    setEnabled: function(enabled, scene) {
         this.enabled = enabled;
+        if (!enabled && scene) {
+            for (let i = this.bubbles.length - 1; i >= 0; i--) {
+                scene.remove(this.bubbles[i]);
+            }
+            this.bubbles = [];
+        }
     },
 
-    /**
-     * 获取气泡状态
-     * @returns {boolean}
-     */
     isEnabled: function() {
         return this.enabled;
     }
 };
 
-window.BubbleSystem = BubbleSystem;
+export default BubbleSystem;

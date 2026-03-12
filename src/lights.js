@@ -1,22 +1,15 @@
-// 灯光系统模块
-// ====================================
+import * as THREE from 'three';
 
 const LightSystem = {
-    /**
-     * 初始化场景灯光
-     * @param {THREE.Scene} scene - Three.js 场景对象
-     */
     init: function(scene) {
         if (!scene) {
             console.error('[LightSystem] 场景对象不能为空');
             return;
         }
 
-        // 环境光
         const ambientLight = new THREE.AmbientLight(0x404080, 0.5);
         scene.add(ambientLight);
 
-        // 主光源
         const mainLight = new THREE.DirectionalLight(0xffffff, 0.8);
         mainLight.position.set(10, 20, 10);
         mainLight.castShadow = true;
@@ -24,14 +17,12 @@ const LightSystem = {
         mainLight.shadow.mapSize.height = 2048;
         scene.add(mainLight);
 
-        // 顶部蓝光（模拟水面光线）
         const topLight = new THREE.SpotLight(0x00aaff, 0.6);
         topLight.position.set(0, 15, 0);
         topLight.angle = Math.PI / 4;
         topLight.penumbra = 0.5;
         scene.add(topLight);
 
-        // 点光源（水下效果）
         const pointLight1 = new THREE.PointLight(0x00ffff, 0.3, 20);
         pointLight1.position.set(-5, 2, 0);
         scene.add(pointLight1);
@@ -44,4 +35,4 @@ const LightSystem = {
     }
 };
 
-window.LightSystem = LightSystem;
+export default LightSystem;

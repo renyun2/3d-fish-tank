@@ -20,6 +20,14 @@ Thumbs.db
 *.log
 npm-debug.log*
 
+# Node.js
+node_modules
+npm-debug.log
+dist
+
+# Vite
+.vite
+
 # Misc
 .env
 .env.*

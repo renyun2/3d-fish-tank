@@ -1,12 +1,6 @@
-// 鱼缸和水体模块
-// ====================================
+import * as THREE from 'three';
 
 const TankSystem = {
-    /**
-     * 创建鱼缸
-     * @param {THREE.Scene} scene - Three.js 场景对象
-     * @param {Object} tankSize - 鱼缸尺寸 {width, height, depth}
-     */
     createTank: function(scene, tankSize) {
         if (!scene || !tankSize) {
             console.error('[TankSystem] 参数不能为空');
@@ -15,7 +9,6 @@ const TankSystem = {
 
         const TANK = tankSize;
 
-        // 鱼缸材质（玻璃效果）
         const glassMaterial = new THREE.MeshPhysicalMaterial({
             color: 0xffffff,
             transparent: true,
@@ -25,14 +18,12 @@ const TankSystem = {
             side: THREE.DoubleSide
         });
 
-        // 边框材质
         const frameMaterial = new THREE.MeshStandardMaterial({
             color: 0x2c3e50,
             metalness: 0.8,
             roughness: 0.2
         });
 
-        // 创建玻璃面板
         const panels = [
             { size: [TANK.width, TANK.height], pos: [0, TANK.height/2, TANK.depth/2], rot: [0, 0, 0] },
             { size: [TANK.width, TANK.height], pos: [0, TANK.height/2, -TANK.depth/2], rot: [0, 0, 0] },
@@ -48,7 +39,6 @@ const TankSystem = {
             scene.add(mesh);
         });
 
-        // 底部
         const bottomGeometry = new THREE.BoxGeometry(TANK.width, 0.3, TANK.depth);
         const bottomMaterial = new THREE.MeshStandardMaterial({
             color: 0x8b7355,
@@ -59,10 +49,8 @@ const TankSystem = {
         bottom.receiveShadow = true;
         scene.add(bottom);
 
-        // 沙子层
         this._createSand(scene, TANK);
 
-        // 边框
         const frameGeometry = new THREE.BoxGeometry(TANK.width + 0.4, 0.3, TANK.depth + 0.4);
         const topFrame = new THREE.Mesh(frameGeometry, frameMaterial);
         topFrame.position.y = TANK.height;
@@ -75,10 +63,6 @@ const TankSystem = {
         console.log('[TankSystem] 鱼缸创建完成');
     },
 
-    /**
-     * 创建沙子层
-     * @private
-     */
     _createSand: function(scene, TANK) {
         const sandGeometry = new THREE.BufferGeometry();
         const sandCount = 2000;
@@ -108,12 +92,6 @@ const TankSystem = {
         scene.add(sand);
     },
 
-    /**
-     * 创建水体
-     * @param {THREE.Scene} scene - Three.js 场景对象
-     * @param {Object} tankSize - 鱼缸尺寸
-     * @param {number} waterColor - 水体颜色
-     */
     createWater: function(scene, tankSize, waterColor) {
         if (!scene || !tankSize) {
             console.error('[TankSystem] 参数不能为空');
@@ -123,7 +101,6 @@ const TankSystem = {
         const TANK = tankSize;
         waterColor = waterColor || 0x006994;
 
-        // 水体（半透明体积）
         const waterGeometry = new THREE.BoxGeometry(
             TANK.width - 0.2,
             TANK.height - 0.5,
@@ -145,7 +122,6 @@ const TankSystem = {
         water.name = 'water';
         scene.add(water);
 
-        // 水面波纹效果
         const surfaceGeometry = new THREE.PlaneGeometry(TANK.width - 0.2, TANK.depth - 0.2, 32, 32);
         const surfaceMaterial = new THREE.MeshStandardMaterial({
             color: 0x4fc3f7,
@@ -163,11 +139,6 @@ const TankSystem = {
         console.log('[TankSystem] 水体创建完成');
     },
 
-    /**
-     * 更新水面波纹
-     * @param {THREE.Scene} scene - Three.js 场景对象
-     * @param {number} time - 当前时间
-     */
     updateWaterSurface: function(scene, time) {
         const surface = scene.getObjectByName('waterSurface');
         if (surface) {
@@ -182,4 +153,4 @@ const TankSystem = {
     }
 };
 
-window.TankSystem = TankSystem;
+export default TankSystem;
