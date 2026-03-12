@@ -7,7 +7,7 @@ services:
       dockerfile: Dockerfile
     container_name: 3d-fishtank
     ports:
-      - "8080:80"
+      - "18081:80"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:80/"]

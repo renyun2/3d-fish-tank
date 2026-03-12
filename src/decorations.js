@@ -1,46 +1,33 @@
-// 装饰物模块
-// ====================================
+import * as THREE from 'three';
 
 const DecorationSystem = {
-    /**
-     * 创建所有装饰物
-     * @param {THREE.Scene} scene - Three.js 场景对象
-     */
     createAll: function(scene) {
         if (!scene) {
             console.error('[DecorationSystem] 场景对象不能为空');
             return;
         }
 
-        // 水草
         this.createSeaweed(scene, -4, 0);
         this.createSeaweed(scene, -2, -2);
         this.createSeaweed(scene, 3, 1);
         this.createSeaweed(scene, 4, -2);
 
-        // 石头
         this.createRock(scene, -3, -1, 0.8);
         this.createRock(scene, 2, 2, 0.6);
         this.createRock(scene, 4, -1, 1);
         this.createRock(scene, -1, 3, 0.5);
 
-        // 珊瑚
         this.createCoral(scene, 0, 0);
         this.createCoral(scene, -2, 2);
 
-        // 贝壳
         this.createShell(scene, 1, -2);
         this.createShell(scene, -4, 1);
 
-        // 宝箱
         this.createTreasureChest(scene, 3, 0);
 
         console.log('[DecorationSystem] 装饰物创建完成');
     },
 
-    /**
-     * 创建水草
-     */
     createSeaweed: function(scene, x, z) {
         const group = new THREE.Group();
         const segments = 8;
@@ -79,9 +66,6 @@ const DecorationSystem = {
         scene.add(group);
     },
 
-    /**
-     * 创建石头
-     */
     createRock: function(scene, x, z, scale) {
         const geometry = new THREE.DodecahedronGeometry(scale, 1);
         
@@ -107,9 +91,6 @@ const DecorationSystem = {
         scene.add(rock);
     },
 
-    /**
-     * 创建珊瑚
-     */
     createCoral: function(scene, x, z) {
         const group = new THREE.Group();
         const branches = 5 + Math.floor(Math.random() * 5);
@@ -140,9 +121,6 @@ const DecorationSystem = {
         scene.add(group);
     },
 
-    /**
-     * 创建贝壳
-     */
     createShell: function(scene, x, z) {
         const geometry = new THREE.SphereGeometry(0.3, 16, 8, 0, Math.PI);
         const material = new THREE.MeshStandardMaterial({
@@ -158,9 +136,6 @@ const DecorationSystem = {
         scene.add(shell);
     },
 
-    /**
-     * 创建宝箱
-     */
     createTreasureChest: function(scene, x, z) {
         const group = new THREE.Group();
 
@@ -207,4 +182,4 @@ const DecorationSystem = {
     }
 };
 
-window.DecorationSystem = DecorationSystem;
+export default DecorationSystem;
