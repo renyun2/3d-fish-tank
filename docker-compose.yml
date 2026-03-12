@@ -5,9 +5,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: 3d-fishtank
+    container_name: 3d-fishtank-vue3
     ports:
-      - "8080:80"
+      - "18080:80"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:80/"]
@@ -15,3 +15,17 @@ services:
       timeout: 10s
       retries: 3
       start_period: 10s
+
+  # 开发模式服务（可选）
+  fishtank-dev:
+    image: node:20-alpine
+    container_name: 3d-fishtank-vue3-dev
+    working_dir: /app
+    volumes:
+      - .:/app
+      - /app/node_modules
+    ports:
+      - "3000:3000"
+    command: sh -c "npm install && npm run dev"
+    profiles:
+      - dev

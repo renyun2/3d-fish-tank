@@ -1,25 +1,33 @@
-# Git
-.git
-.gitignore
+node_modules
+npm-debug.log
+yarn-error.log
+pnpm-debug.log
 
-# Documentation
-README.md
-*.md
+# 本地开发文件
+.env
+.env.local
+.env.*.local
 
 # IDE
-.vscode
 .idea
+.vscode
 *.swp
 *.swo
 
-# OS
+# 操作系统
 .DS_Store
 Thumbs.db
 
-# Logs
+# 测试和日志
+coverage
 *.log
-npm-debug.log*
+logs
 
-# Misc
-.env
-.env.*
+# 不需要构建的文件（源代码会被复制，但这些不需要）
+.git
+.gitignore
+README.md
+*.md
+
+# 本地构建输出（在容器中会重新构建）
+dist
